@@ -262,7 +262,7 @@ export default function App() {
     <LazyMotion features={domAnimation} strict>
     <MotionConfig reducedMotion="user">
     <div className="mx-auto min-h-dvh w-full shell-w">
-      <main className={fullscreen ? '' : 'pb-24'}>
+      <main className={fullscreen ? '' : 'pb-28'}>
         {/*
           Keyed on the path so each screen replays its entrance. React Router
           already swaps the route component underneath; the key just gives the

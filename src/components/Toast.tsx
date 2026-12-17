@@ -64,7 +64,7 @@ export function Toast() {
   }
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4.75rem+var(--safe-bottom,0px)+var(--kb-inset,0px))] z-40 flex justify-center px-4">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(5.75rem+var(--safe-bottom,0px)+var(--kb-inset,0px))] z-40 flex justify-center px-4">
       <div
         className="relative w-full max-w-md"
         style={{ height: front ? (heights[front.id] ?? 64) : 0 }}

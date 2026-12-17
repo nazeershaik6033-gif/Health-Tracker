@@ -1239,3 +1239,130 @@
 .animate-ring-celebrate {
   animation: ring-celebrate 0.6s var(--ease-spring);
 }
+
+/* ---------------------------------------------------------------------------
+   Soft & playful (Direction B)
+
+   One pastel per tracker, so a glance at Home reads as colour before it reads
+   as numbers: calories peach, water blue, sleep lilac, steps butter, workout
+   pink, weight mint, fasting apricot, blood sugar coral. Text on a pastel is
+   always the deep ink, never the tracker hue, so every card clears 4.5:1.
+
+   Dark themes get deep tinted versions of the same hues with light text,
+   rather than the light pastels dimmed, which turn muddy on near-black.
+--------------------------------------------------------------------------- */
+:root,
+[data-theme='light'],
+[data-theme='sepia'] {
+  --ink: #1b1630;
+  --ink-soft: rgb(27 22 48 / 0.62);
+  --pastel-fg: #1b1630;
+  --pastel-sub: rgb(27 22 48 / 0.6);
+  --pastel-chip: rgb(255 255 255 / 0.72);
+  --pastel-track: rgb(255 255 255 / 0.7);
+  --pastel-peach: linear-gradient(135deg, #ffe3d3 0%, #ffd0e1 100%);
+  --pastel-blue: linear-gradient(180deg, #e2ecff 0%, #cbdcff 100%);
+  --pastel-lilac: linear-gradient(180deg, #efe7ff 0%, #ddd0ff 100%);
+  --pastel-butter: linear-gradient(180deg, #fff5cf 0%, #ffe8a1 100%);
+  --pastel-pink: linear-gradient(180deg, #ffe7f0 0%, #ffd2e2 100%);
+  --pastel-mint: linear-gradient(180deg, #dcf8ea 0%, #c3f0da 100%);
+  --pastel-apricot: linear-gradient(180deg, #ffeedb 0%, #ffdcb5 100%);
+  --pastel-coral: linear-gradient(180deg, #ffe6e2 0%, #ffd0c9 100%);
+  --wave-blue: linear-gradient(180deg, #9dbbff 0%, #6e97ff 100%);
+  --nav-bg: #1b1630;
+  --nav-fg: #8b84ad;
+  --nav-active: #ffffff;
+  --fab-bg: linear-gradient(135deg, #ff9a7a 0%, #ff5fa0 100%);
+}
+.dark,
+[data-theme='dark'],
+[data-theme='black'] {
+  --ink: #f3f0ff;
+  --ink-soft: rgb(243 240 255 / 0.62);
+  --pastel-fg: #f6f3ff;
+  --pastel-sub: rgb(246 243 255 / 0.62);
+  --pastel-chip: rgb(255 255 255 / 0.1);
+  --pastel-track: rgb(255 255 255 / 0.12);
+  --pastel-peach: linear-gradient(135deg, #3b2230 0%, #3e1b34 100%);
+  --pastel-blue: linear-gradient(180deg, #1a2440 0%, #1c2b55 100%);
+  --pastel-lilac: linear-gradient(180deg, #241c3f 0%, #2d214f 100%);
+  --pastel-butter: linear-gradient(180deg, #2e2711 0%, #3a3013 100%);
+  --pastel-pink: linear-gradient(180deg, #34172a 0%, #401a31 100%);
+  --pastel-mint: linear-gradient(180deg, #12302a 0%, #153a31 100%);
+  --pastel-apricot: linear-gradient(180deg, #33230f 0%, #3e2a12 100%);
+  --pastel-coral: linear-gradient(180deg, #361916 0%, #421d19 100%);
+  --wave-blue: linear-gradient(180deg, #3d5fb8 0%, #2e4b99 100%);
+  --nav-bg: #221c38;
+  --nav-fg: #8f88b3;
+  --nav-active: #ffffff;
+}
+
+.pastel {
+  color: var(--pastel-fg);
+  border-radius: 1.75rem;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.pastel-sub {
+  color: var(--pastel-sub);
+}
+.pastel-chip {
+  background: var(--pastel-chip);
+}
+.pastel-peach {
+  background: var(--pastel-peach);
+}
+.pastel-blue {
+  background: var(--pastel-blue);
+}
+.pastel-lilac {
+  background: var(--pastel-lilac);
+}
+.pastel-butter {
+  background: var(--pastel-butter);
+}
+.pastel-pink {
+  background: var(--pastel-pink);
+}
+.pastel-mint {
+  background: var(--pastel-mint);
+}
+.pastel-apricot {
+  background: var(--pastel-apricot);
+}
+.pastel-coral {
+  background: var(--pastel-coral);
+}
+/* A pastel tile presses in like a physical card. */
+.pastel-press {
+  transition: transform 0.18s var(--ease-spring);
+}
+.pastel-press:active {
+  transform: scale(0.97);
+}
+
+/* The water tile fills from the bottom as the day's glasses add up. */
+.water-wave {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: -1;
+  background: var(--wave-blue);
+  opacity: 0.5;
+  border-radius: 50% 50% 0 0 / 0.9rem 0.9rem 0 0;
+  transition: height 0.7s var(--ease-settle);
+}
+
+/* ------------------------------------------------------------ floating nav */
+.nav-pill {
+  background: var(--nav-bg);
+  color: var(--nav-fg);
+  border-radius: 1.6rem;
+  box-shadow: 0 16px 30px -12px rgb(27 22 48 / 0.55);
+}
+.nav-fab {
+  background: var(--fab-bg);
+  color: #fff;
+  box-shadow: 0 10px 22px -8px rgb(255 95 160 / 0.7);
+}

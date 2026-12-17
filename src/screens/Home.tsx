@@ -170,22 +170,100 @@ export default function Home() {
           {/* With AI hidden, Snap and Voice give way to the two fastest
               no-AI logs rather than leaving dead tiles behind. */}
           {showAi ? (
-            <QuickAction to="/snap" label="Snap" tint="tint-warm" icon={<IconCamera width={21} height={21} />} />
+            <QuickAction to="/snap" label="Snap" tint="tint-warm" icon={<IconCamera width={19} height={19} />} />
           ) : (
-            <QuickAction to="/quick" label="Quick add" tint="tint-warm" icon={<IconBolt width={21} height={21} />} />
+            <QuickAction to="/quick" label="Quick add" tint="tint-warm" icon={<IconBolt width={19} height={19} />} />
           )}
-          <QuickAction to="/scan" label="Barcode" tint="tint-blue" icon={<IconBarcode width={21} height={21} />} />
+          <QuickAction to="/scan" label="Barcode" tint="tint-blue" icon={<IconBarcode width={19} height={19} />} />
           {showAi ? (
-            <QuickAction to="/voice" label="Voice" tint="tint-purple" icon={<IconMic width={21} height={21} />} />
+            <QuickAction to="/voice" label="Voice" tint="tint-purple" icon={<IconMic width={19} height={19} />} />
           ) : (
-            <QuickAction to="/label" label="Label" tint="tint-purple" icon={<IconGallery width={21} height={21} />} />
+            <QuickAction to="/label" label="Label" tint="tint-purple" icon={<IconGallery width={19} height={19} />} />
           )}
           <QuickAction
             onClick={() => setPickerOpen(true)}
             label="Search"
             tint="tint-brand"
-            icon={<IconSearch width={21} height={21} />}
+            icon={<IconSearch width={19} height={19} />}
           />
+        </div>
+
+        {/* -------------------------- Trackers ------------------------- */}
+        <div style={next()} className="flex items-end justify-between px-1 pt-2">
+          <h2 className="text-[20px] font-extrabold tracking-tight">Trackers</h2>
+          <span className="text-[12px] font-medium text-muted">Last 7 days</span>
+        </div>
+
+        <div style={next()} className="grid grid-cols-2 gap-3">
+          <TrackerCard
+            to="/trackers/water"
+            label="Water"
+            color="var(--color-ring-water)"
+            pastel="pastel-blue"
+            wave
+            icon={<IconDroplet width={17} height={17} />}
+            value={`${day.glasses}`}
+            unit={`/ ${day.waterGoal} glasses`}
+            progress={day.glasses / (day.waterGoal || 9)}
+            series={week?.map((d) => d.glasses) ?? []}
+            goal={day.waterGoal}
+            delta={deltaVsAverage(week?.map((d) => d.glasses))}
+            action={
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  void addGlass();
+                }}
+                aria-label="Add a glass of water"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--color-ring-water)] text-white shadow-[0_6px_14px_-6px_var(--color-ring-water)] transition-transform active:scale-90"
+              >
+                <IconPlus width={16} height={16} strokeWidth={2.4} />
+              </button>
+            }
+          />
+          <TrackerCard
+            to="/trackers/sleep"
+            label="Sleep"
+            color="var(--color-ring-sleep)"
+            pastel="pastel-lilac"
+            icon={<IconMoon width={17} height={17} />}
+            value={day.sleep ? formatDuration(day.sleep.durationMin) : '—'}
+            unit={`/ ${formatDuration(sleepGoal)}`}
+            progress={(day.sleep?.durationMin ?? 0) / sleepGoal}
+            series={week?.map((d) => d.sleepMin) ?? []}
+            goal={sleepGoal}
+            delta={deltaVsAverage(week?.map((d) => d.sleepMin), (n) => formatDuration(Math.abs(n)))}
+          />
+          <TrackerCard
+            to="/trackers/steps"
+            label="Steps"
+            color="var(--color-ring-walk)"
+            pastel="pastel-butter"
+            icon={<IconSteps width={17} height={17} />}
+            value={day.stepCount ? day.stepCount.toLocaleString() : '—'}
+            unit={`/ ${(day.stepGoal / 1000).toFixed(day.stepGoal % 1000 ? 1 : 0)}k`}
+            progress={day.stepCount / (day.stepGoal || 8000)}
+            series={week?.map((d) => d.steps) ?? []}
+            goal={day.stepGoal}
+            delta={deltaVsAverage(week?.map((d) => d.steps), (n) => Math.abs(Math.round(n)).toLocaleString())}
+          />
+          <TrackerCard
+            to="/trackers/workout"
+            label="Workout"
+            color="var(--color-ring-workout)"
+            pastel="pastel-pink"
+            icon={<IconFlame width={17} height={17} />}
+            value={day.workoutKcal ? `${day.workoutKcal}` : '—'}
+            unit={`/ ${workoutGoal} kcal`}
+            progress={day.workoutKcal / workoutGoal}
+            series={week?.map((d) => d.burned) ?? []}
+            goal={workoutGoal}
+            delta={deltaVsAverage(week?.map((d) => d.burned))}
+          />
+          <FastingAndGlucoseCards end={selectedDate} />
+          <WeightTile weights={weights ?? []} units={units} />
+          <StreakTile days={streak?.streak ?? 0} />
         </div>
 
         <Link
@@ -217,81 +295,6 @@ export default function Home() {
 
         <div style={next()}>
           <InsightCard date={selectedDate} />
-        </div>
-
-        {/* -------------------------- Trackers ------------------------- */}
-        <div style={next()} className="flex items-end justify-between px-1 pt-2">
-          <h2 className="text-[19px] font-bold tracking-tight">Trackers</h2>
-          <span className="text-[12px] font-medium text-muted">Last 7 days</span>
-        </div>
-
-        <div style={next()} className="grid grid-cols-2 gap-3">
-          <TrackerCard
-            to="/trackers/water"
-            label="Water"
-            color="var(--color-ring-water)"
-            tint="tint-blue"
-            icon={<IconDroplet width={17} height={17} />}
-            value={`${day.glasses}`}
-            unit={`/ ${day.waterGoal} glasses`}
-            progress={day.glasses / (day.waterGoal || 9)}
-            series={week?.map((d) => d.glasses) ?? []}
-            goal={day.waterGoal}
-            delta={deltaVsAverage(week?.map((d) => d.glasses))}
-            action={
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.preventDefault();
-                  void addGlass();
-                }}
-                aria-label="Add a glass of water"
-                className="tint-blue flex h-8 w-8 items-center justify-center rounded-full"
-              >
-                <IconPlus width={16} height={16} strokeWidth={2.4} />
-              </button>
-            }
-          />
-          <TrackerCard
-            to="/trackers/sleep"
-            label="Sleep"
-            color="var(--color-ring-sleep)"
-            tint="tint-blue"
-            icon={<IconMoon width={17} height={17} />}
-            value={day.sleep ? formatDuration(day.sleep.durationMin) : '—'}
-            unit={`/ ${formatDuration(sleepGoal)}`}
-            progress={(day.sleep?.durationMin ?? 0) / sleepGoal}
-            series={week?.map((d) => d.sleepMin) ?? []}
-            goal={sleepGoal}
-            delta={deltaVsAverage(week?.map((d) => d.sleepMin), (n) => formatDuration(Math.abs(n)))}
-          />
-          <TrackerCard
-            to="/trackers/steps"
-            label="Steps"
-            color="var(--color-ring-walk)"
-            tint="tint-purple"
-            icon={<IconSteps width={17} height={17} />}
-            value={day.stepCount ? day.stepCount.toLocaleString() : '—'}
-            unit={`/ ${(day.stepGoal / 1000).toFixed(day.stepGoal % 1000 ? 1 : 0)}k`}
-            progress={day.stepCount / (day.stepGoal || 8000)}
-            series={week?.map((d) => d.steps) ?? []}
-            goal={day.stepGoal}
-            delta={deltaVsAverage(week?.map((d) => d.steps), (n) => Math.abs(Math.round(n)).toLocaleString())}
-          />
-          <TrackerCard
-            to="/trackers/workout"
-            label="Workout"
-            color="var(--color-ring-workout)"
-            tint="tint-danger"
-            icon={<IconFlame width={17} height={17} />}
-            value={day.workoutKcal ? `${day.workoutKcal}` : '—'}
-            unit={`/ ${workoutGoal} kcal`}
-            progress={day.workoutKcal / workoutGoal}
-            series={week?.map((d) => d.burned) ?? []}
-            goal={workoutGoal}
-            delta={deltaVsAverage(week?.map((d) => d.burned))}
-          />
-          <FastingAndGlucoseCards end={selectedDate} />
         </div>
 
         <div style={next()}>
@@ -425,83 +428,71 @@ function EnergyHero({
   const left = Math.round(target - net);
   const over = left < 0;
   const macros = [
-    { label: 'Protein', v: totals.protein, t: targets.protein, color: '#fbbf24' },
-    { label: 'Carbs', v: totals.carbs, t: targets.carbs, color: '#a78bfa' },
-    { label: 'Fat', v: totals.fat, t: targets.fat, color: '#fb7185' },
-    { label: 'Fibre', v: totals.fibre, t: targets.fibre, color: '#34d399' },
+    { label: 'Protein', v: totals.protein, t: targets.protein, color: '#f5b323' },
+    { label: 'Carbs', v: totals.carbs, t: targets.carbs, color: '#8b6cf6' },
+    { label: 'Fat', v: totals.fat, t: targets.fat, color: '#ff6f91' },
+    { label: 'Fibre', v: totals.fibre, t: targets.fibre, color: '#2fbf7f' },
   ];
 
   return (
-    <Link
-      to="/diet"
-      className="hero-gradient relative block overflow-hidden rounded-[1.75rem] p-5"
-    >
-      {/* Soft orb for depth */}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-16 -right-10 h-48 w-48 rounded-full bg-emerald-300/15 blur-3xl"
-      />
-      <div className="relative flex items-center justify-between">
-        <span className="text-[11px] font-bold tracking-[0.12em] text-white/60 uppercase">
-          Energy · {dateLabel}
-        </span>
-        <IconChevronRight width={18} height={18} className="text-white/50" />
-      </div>
-
-      <div className="relative mt-3 flex items-center gap-5">
+    <Link to="/diet" className="pastel pastel-peach pastel-press block p-4">
+      <div className="flex items-center gap-4">
         <RingProgress
           value={target > 0 ? Math.max(0, net) / target : 0}
-          size={132}
-          stroke={11}
-          color="#ff8a3d"
-          trackColor="rgb(255 255 255 / 0.1)"
+          size={128}
+          stroke={13}
+          color="#ff6f91"
+          trackColor="var(--pastel-track)"
           label={`${energy.num(net)} net of ${energy.fmt(target)}: ${energy.num(eaten)} eaten, ${energy.num(burned)} burned`}
         >
           <div className="text-center">
             <CountUp
               value={energy.value(Math.abs(left))}
               format={(n) => Math.round(n).toLocaleString()}
-              className="block text-[30px] leading-none font-bold tracking-tight"
+              className="block text-[27px] leading-none font-extrabold tracking-tight"
             />
-            <span className="mt-1 block text-[11px] font-semibold text-white/65">
+            <span className="pastel-sub mt-1 block text-[11px] font-bold">
               {energy.label} {over ? 'over' : 'left'}
             </span>
           </div>
         </RingProgress>
 
-        <div className="flex min-w-0 flex-1 flex-col gap-3">
-          <HeroStat label="Eaten" value={energy.value(eaten)} dot="#ff8a3d" />
-          <HeroStat
-            label={credited !== burned && burned > 0 ? `Burned · ${energy.num(credited)} counted` : 'Burned'}
-            value={energy.value(burned)}
-            dot="#f472b6"
-          />
-          <HeroStat label="Target" value={energy.value(target)} dot="rgb(255 255 255 / 0.5)" />
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <div className="flex items-center justify-between">
+            <span className="pastel-sub text-[11px] font-extrabold tracking-[0.1em] uppercase">
+              {dateLabel}
+            </span>
+            <IconChevronRight width={16} height={16} className="pastel-sub" />
+          </div>
+          {macros.map((m) => {
+            const pct = m.t > 0 ? m.v / m.t : 0;
+            return (
+              <div key={m.label} className="flex items-center gap-2 text-[12px] font-bold">
+                <span className="w-[46px] shrink-0">{m.label}</span>
+                <span className="h-2 min-w-0 flex-1 overflow-hidden rounded-full" style={{ background: 'var(--pastel-track)' }}>
+                  <span
+                    className={`block h-full rounded-full ${animate ? 'transition-[width] duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)]' : ''}`}
+                    style={{
+                      width: `${Math.min(100, pct * 100)}%`,
+                      background: pct > 1.05 ? '#e5484d' : m.color,
+                    }}
+                  />
+                </span>
+                <span className="tabular w-[30px] shrink-0 text-right">{Math.round(m.v)}g</span>
+              </div>
+            );
+          })}
         </div>
       </div>
 
-      <div className="relative mt-5 grid grid-cols-4 gap-3 border-t border-white/10 pt-4">
-        {macros.map((m) => {
-          const pct = m.t > 0 ? m.v / m.t : 0;
-          return (
-            <div key={m.label} className="min-w-0">
-              <p className="text-[11px] font-semibold text-white/60">{m.label}</p>
-              <p className="tabular mt-0.5 truncate text-[13.5px] font-bold">
-                {Math.round(m.v)}
-                <span className="text-[11px] font-medium text-white/50">/{m.t}g</span>
-              </p>
-              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/12">
-                <div
-                  className={`h-full rounded-full ${animate ? 'transition-[width] duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)]' : ''}`}
-                  style={{
-                    width: `${Math.min(100, pct * 100)}%`,
-                    background: pct > 1.05 ? '#f87171' : m.color,
-                  }}
-                />
-              </div>
-            </div>
-          );
-        })}
+      <div className="mt-3.5 grid grid-cols-3 gap-2">
+        <HeroStat label="Eaten" value={energy.value(eaten)} dot="#ff6f91" />
+        <HeroStat
+          label={credited !== burned && burned > 0 ? `Burned · ${energy.num(credited)} counted` : 'Burned'}
+          value={energy.value(burned)}
+          dot="#8b6cf6"
+        />
+        <HeroStat label="Target" value={energy.value(target)} dot="var(--pastel-sub)" />
       </div>
     </Link>
   );
@@ -509,13 +500,15 @@ function EnergyHero({
 
 function HeroStat({ label, value, dot }: { label: string; value: number; dot: string }) {
   return (
-    <div className="flex items-center gap-2.5">
-      <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: dot }} />
-      <span className="flex-1 text-[12.5px] font-medium text-white/70">{label}</span>
+    <div className="pastel-chip min-w-0 rounded-2xl px-2.5 py-2">
+      <span className="pastel-sub flex items-center gap-1.5 truncate text-[11px] font-bold">
+        <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: dot }} />
+        {label}
+      </span>
       <CountUp
         value={Math.round(value)}
         format={(n) => Math.round(n).toLocaleString()}
-        className="tabular text-[16px] font-bold"
+        className="tabular mt-0.5 block text-[16px] font-extrabold"
       />
     </div>
   );
@@ -536,11 +529,12 @@ function QuickAction({
 }) {
   const body = (
     <>
-      <span className={`${tint} flex h-11 w-11 items-center justify-center rounded-2xl`}>{icon}</span>
-      <span className="text-[12px] font-semibold">{label}</span>
+      <span className={`${tint} flex h-9 w-9 items-center justify-center rounded-xl`}>{icon}</span>
+      <span className="text-[12px] font-bold">{label}</span>
     </>
   );
-  const cls = 'surface-card flex flex-col items-center gap-2 py-3.5';
+  const cls =
+    'surface-card flex flex-col items-center gap-1.5 rounded-[1.35rem] py-3 transition-transform duration-150 active:scale-95';
   return to ? (
     <Link to={to} className={cls}>
       {body}
@@ -655,7 +649,7 @@ function FastingAndGlucoseCards({ end }: { end: string }) {
         to="/trackers/fasting"
         label="Fasting"
         color="var(--color-ring-fast)"
-        tint="tint-amber"
+        pastel="pastel-apricot"
         icon={<IconTimer width={17} height={17} />}
         value={active ? `${Math.floor(hours)}h ${String(Math.floor((hours % 1) * 60)).padStart(2, '0')}m` : '—'}
         unit={`/ ${target} h`}
@@ -670,9 +664,9 @@ function FastingAndGlucoseCards({ end }: { end: string }) {
       />
       <TrackerCard
         to="/trackers/glucose"
-        label="Blood sugar"
+        label="Glucose"
         color="var(--color-ring-glucose)"
-        tint="tint-danger"
+        pastel="pastel-coral"
         icon={<IconGlucose width={17} height={17} />}
         value={latest ? formatGlucose(latest.mgdl, unit) : '—'}
         unit={unitLabel(unit)}
@@ -693,7 +687,7 @@ function TrackerCard({
   label,
   icon,
   color,
-  tint,
+  pastel,
   value,
   unit,
   progress,
@@ -701,12 +695,14 @@ function TrackerCard({
   goal,
   delta,
   action,
+  wave,
 }: {
   to: string;
   label: string;
   icon: ReactNode;
   color: string;
-  tint: string;
+  /** The tile's pastel, e.g. `pastel-blue`. */
+  pastel: string;
   value: string;
   unit: string;
   progress: number;
@@ -714,30 +710,112 @@ function TrackerCard({
   goal?: number;
   delta?: { text: string; up: boolean };
   action?: ReactNode;
+  /** Fill the tile from the bottom by `progress`, like water in a glass. */
+  wave?: boolean;
 }) {
   return (
-    <Link to={to} className="surface-card flex flex-col p-3.5">
+    <Link to={to} className={`pastel ${pastel} pastel-press flex flex-col p-3.5`}>
+      {wave && (
+        <span
+          aria-hidden
+          className="water-wave"
+          style={{ height: `${Math.round(Math.min(1, Math.max(0, progress)) * 78)}%` }}
+        />
+      )}
       <div className="flex items-center gap-2">
-        <span className={`${tint} flex h-8 w-8 items-center justify-center rounded-xl`} style={{ color }}>
+        <span className="pastel-chip flex h-9 w-9 items-center justify-center rounded-xl" style={{ color }}>
           {icon}
         </span>
-        <span className="flex-1 text-[13.5px] font-semibold">{label}</span>
-        {action ?? (
-          <RingProgress value={progress} size={26} stroke={3} color={color} />
-        )}
+        <span className="flex-1 truncate text-[13px] font-bold">{label}</span>
+        {action ?? <RingProgress value={progress} size={26} stroke={3.5} color={color} trackColor="var(--pastel-track)" />}
       </div>
       <p className="mt-3 flex items-baseline gap-1">
-        <span className="tabular text-[22px] leading-none font-bold tracking-tight">{value}</span>
-        <span className="truncate text-[11.5px] font-medium text-muted">{unit}</span>
+        <span className="tabular text-[24px] leading-none font-extrabold tracking-tight">{value}</span>
+        <span className="pastel-sub truncate text-[11.5px] font-bold">{unit}</span>
       </p>
-      <p
-        className={`mt-1 h-4 truncate text-[11px] font-semibold ${
-          delta ? (delta.up ? 'text-brand-600' : 'text-secondary') : 'text-muted'
-        }`}
-      >
+      <p className="pastel-sub mt-1 h-4 truncate text-[11px] font-bold">
         {delta?.text ?? `${Math.round(Math.min(progress, 9.99) * 100)}% of goal`}
       </p>
-      <MiniBars data={series} color={color} goal={goal} height={34} className="mt-2.5" />
+      {!wave && <MiniBars data={series} color={color} goal={goal} height={28} className="mt-2" />}
+    </Link>
+  );
+}
+
+/** Today's weigh-in with the last few weeks drawn underneath. */
+function WeightTile({
+  weights,
+  units,
+}: {
+  weights: { date: string; kg: number }[];
+  units: 'metric' | 'imperial';
+}) {
+  const profile = useApp((s) => s.profile);
+  if (!profile) return null;
+  const latest = weights.length ? weights[weights.length - 1] : undefined;
+  const previous = weights.length > 1 ? weights[weights.length - 2] : undefined;
+  const kg = latest?.kg ?? profile.startWeightKg;
+  const diff = latest && previous ? latest.kg - previous.kg : 0;
+  const recent = weights.slice(-21).map((w) => kgToDisplay(w.kg, units));
+  return (
+    <Link to="/trackers/weight" className="pastel pastel-mint pastel-press flex flex-col p-3.5">
+      <div className="flex items-center gap-2">
+        <span
+          className="pastel-chip flex h-9 w-9 items-center justify-center rounded-xl"
+          style={{ color: 'var(--color-ring-weight)' }}
+        >
+          <IconScale width={17} height={17} />
+        </span>
+        <span className="flex-1 text-[13px] font-bold">Weight</span>
+      </div>
+      <p className="mt-3 flex items-baseline gap-1">
+        <span className="tabular text-[24px] leading-none font-extrabold tracking-tight">
+          {kgToDisplay(kg, units).toFixed(1)}
+        </span>
+        <span className="pastel-sub text-[11.5px] font-bold">{weightUnit(units)}</span>
+      </p>
+      <p className="pastel-sub mt-1 h-4 truncate text-[11px] font-bold">
+        {!latest
+          ? 'Tap to weigh in'
+          : Math.abs(diff) < 0.05
+            ? relativeDayLabel(latest.date)
+            : `${diff > 0 ? '▲' : '▼'} ${Math.abs(kgToDisplay(diff, units)).toFixed(1)} since last`}
+      </p>
+      {recent.length > 1 ? (
+        <Sparkline data={recent} color="var(--color-ring-weight)" height={28} className="mt-2" />
+      ) : (
+        <span className="mt-2 block h-[28px]" />
+      )}
+    </Link>
+  );
+}
+
+/** Consecutive days with anything logged; opens Streaks. */
+function StreakTile({ days }: { days: number }) {
+  return (
+    <Link to="/streaks" className="pastel pastel-butter pastel-press flex flex-col p-3.5">
+      <div className="flex items-center gap-2">
+        <span className="pastel-chip flex h-9 w-9 items-center justify-center rounded-xl text-[17px]">🔥</span>
+        <span className="flex-1 text-[13px] font-bold">Streak</span>
+      </div>
+      <p className="mt-3 flex items-baseline gap-1">
+        <span className="tabular text-[24px] leading-none font-extrabold tracking-tight">{days}</span>
+        <span className="pastel-sub text-[11.5px] font-bold">{days === 1 ? 'day' : 'days'}</span>
+      </p>
+      <p className="pastel-sub mt-1 h-4 truncate text-[11px] font-bold">
+        {days > 0 ? 'Keep it going today' : 'Log anything to start'}
+      </p>
+      <span aria-hidden className="mt-2 flex h-[28px] items-end gap-1">
+        {Array.from({ length: 7 }, (_, i) => (
+          <span
+            key={i}
+            className="flex-1 rounded-md"
+            style={{
+              height: i < Math.min(days, 7) ? '100%' : '35%',
+              background: i < Math.min(days, 7) ? '#f5a524' : 'var(--pastel-track)',
+            }}
+          />
+        ))}
+      </span>
     </Link>
   );
 }
