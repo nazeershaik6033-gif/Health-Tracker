@@ -19,8 +19,9 @@ const ITEMS = [
 export const NAV_ORDER = ITEMS.map((i) => i.to);
 
 /**
- * Home · Diet · [+] · Plans · Streaks — the [+] is a raised FAB in the middle
- * of the bar, matching the reference app.
+ * Home · Diet · [+] · Plans · Streaks, on a dark pill that floats above the
+ * page (soft & playful). The [+] is a gradient square in the middle; the
+ * active tab is the one lit white.
  */
 export function BottomNav() {
   const navigate = useNavigate();
@@ -120,33 +121,31 @@ export function BottomNav() {
   if (keyboardOpen) return null;
 
   return (
-    <nav
-      ref={navRef}
-      className="dock chrome-surface inset-x-0 z-30 border-t border-[var(--surface-border)]"
-    >
-      <div className="mx-auto flex shell-w items-stretch justify-between px-2 pt-1.5 pb-safe">
-        {left.map((item) => (
-          <NavItem key={item.to} {...item} />
-        ))}
+    <nav ref={navRef} className="dock pointer-events-none inset-x-0 z-30 pb-safe">
+      <div className="mx-auto shell-w px-4 pb-3">
+        <div className="nav-pill pointer-events-auto flex h-[4.25rem] items-center justify-between px-2">
+          {left.map((item) => (
+            <NavItem key={item.to} {...item} />
+          ))}
 
-        <div className="flex w-16 shrink-0 justify-center">
-          <button
-            type="button"
-            onClick={() => {
-              haptic(HAPTIC.tap);
-              navigate('/log');
-            }}
-            aria-label="Log food"
-            className="-mt-5 flex h-13 w-13 items-center justify-center rounded-full bg-brand-500 text-white shadow-lg shadow-brand-500/30 transition-transform active:scale-95"
-            style={{ height: '3.25rem', width: '3.25rem' }}
-          >
-            <IconPlus width={26} height={26} strokeWidth={2.25} />
-          </button>
+          <div className="flex w-16 shrink-0 justify-center">
+            <button
+              type="button"
+              onClick={() => {
+                haptic(HAPTIC.tap);
+                navigate('/log');
+              }}
+              aria-label="Log food"
+              className="nav-fab flex h-[3.25rem] w-[3.25rem] items-center justify-center rounded-[1.15rem] transition-transform active:scale-90"
+            >
+              <IconPlus width={26} height={26} strokeWidth={2.4} />
+            </button>
+          </div>
+
+          {right.map((item) => (
+            <NavItem key={item.to} {...item} />
+          ))}
         </div>
-
-        {right.map((item) => (
-          <NavItem key={item.to} {...item} />
-        ))}
       </div>
     </nav>
   );
@@ -168,35 +167,32 @@ function NavItem({
       to={to}
       end={end}
       onClick={() => haptic(HAPTIC.tap)}
-      className={({ isActive }) =>
-        `relative flex flex-1 flex-col items-center gap-0.5 rounded-lg py-1.5 text-[10.5px] font-semibold transition-colors ${
-          isActive ? 'text-brand-600' : 'text-[var(--text-muted)]'
-        }`
-      }
+      aria-label={label}
+      className="relative flex flex-1 flex-col items-center gap-1 rounded-xl py-1.5 text-[10px] font-bold transition-colors"
+      style={({ isActive }) => ({ color: isActive ? 'var(--nav-active)' : 'var(--nav-fg)' })}
     >
       {({ isActive }) => (
         <>
-          {/* A short rule above the active tab, scaled in rather than faded so
-              the movement reads as travel between tabs. */}
-          <span
-            aria-hidden="true"
-            className="absolute top-0 h-0.5 w-7 origin-center rounded-full bg-brand-500 transition-transform duration-250"
-            style={{
-              transform: `scaleX(${isActive ? 1 : 0})`,
-              transitionTimingFunction: 'var(--ease-spring)',
-            }}
-          />
           <Icon
             width={22}
             height={22}
-            strokeWidth={isActive ? 2.1 : 1.75}
+            strokeWidth={isActive ? 2.2 : 1.8}
             className="transition-transform duration-200"
             style={{
-              transform: `scale(${isActive ? 1.08 : 1})`,
+              transform: `scale(${isActive ? 1.1 : 1})`,
               transitionTimingFunction: 'var(--ease-spring)',
             }}
           />
-          {label}
+          {/* A dot under the active tab, popped in with a spring so moving
+              between tabs reads as travel. */}
+          <span
+            aria-hidden="true"
+            className="h-1 w-1 rounded-full bg-current transition-transform duration-250"
+            style={{
+              transform: `scale(${isActive ? 1 : 0})`,
+              transitionTimingFunction: 'var(--ease-spring)',
+            }}
+          />
         </>
       )}
     </NavLink>
