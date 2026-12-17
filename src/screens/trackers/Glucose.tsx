@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useApp } from '@/stores/useApp';
 import { addGlucose, deleteGlucose, glucoseForRange, restoreGlucose } from '@/db/repo';
@@ -15,9 +15,10 @@ import {
   unitLabel,
   type GlucoseUnit,
 } from '@/lib/glucose';
-import { HAPTIC, haptic } from '@/lib/motion';
+import { useSaveAction } from '@/lib/useSaveAction';
+import { SHOW_MS } from '@/lib/justAdded';
 import { TrendChart } from '@/components/TrendChart';
-import { Button, Card, Chip, Field, PageHeader, SectionTitle } from '@/components/ui';
+import { Card, Chip, Field, PageHeader, SaveButton, SectionTitle } from '@/components/ui';
 import { IconGlucose, IconInfo, IconTrash } from '@/components/icons';
 import { GLUCOSE_CONTEXT_LABEL, type GlucoseContext, type GlucoseEntry } from '@/types';
 
@@ -68,7 +69,31 @@ export default function Glucose() {
     ? fastingReadings.reduce((s, e) => s + e.mgdl, 0) / fastingReadings.length
     : undefined;
 
-  async function save() {
+  // The reading that just landed in the list, so it can arrive rather than
+  // appear. Cleared once its highlight has played.
+  const [freshId, setFreshId] = useState<string>();
+  useEffect(() => {
+    if (!freshId) return;
+    const t = setTimeout(() => setFreshId(undefined), SHOW_MS);
+    return () => clearTimeout(t);
+  }, [freshId]);
+
+  const readingSave = useSaveAction(
+    async (input: Parameters<typeof addGlucose>[0]) => {
+      const entry = await addGlucose(input);
+      setFreshId(entry.id);
+      // A reading is a fresh entry each time, so the form resets for the next
+      // one; the button's tick and the new row in the list confirm this one.
+      setValue('');
+      setNote('');
+      setError('');
+      setAtInput(toLocalInput(Date.now()));
+      setContext(guessContext(Date.now()));
+    },
+    { errorMessage: "Couldn't save your reading" },
+  );
+
+  function save() {
     const n = Number(value.replace(',', '.'));
     const mgdl = fromDisplay(n, unit);
     // Wide enough for any real meter reading, narrow enough to catch a typo
@@ -78,21 +103,19 @@ export default function Glucose() {
     }
     const at = fromLocalInput(atInput) ?? Date.now();
     if (at > Date.now() + 60_000) return setError("A reading can't be in the future.");
-    haptic(HAPTIC.success);
-    await addGlucose({ at, mgdl: Math.round(mgdl * 10) / 10, context, note: note.trim() || undefined });
-    setValue('');
-    setNote('');
-    setError('');
-    setAtInput(toLocalInput(Date.now()));
-    setContext(guessContext(Date.now()));
+    void readingSave.run({ at, mgdl: Math.round(mgdl * 10) / 10, context, note: note.trim() || undefined });
   }
 
   async function remove(entry: GlucoseEntry) {
     await deleteGlucose(entry.id);
     showToast({
       message: 'Reading deleted',
+      detail: `${formatGlucose(entry.mgdl, unit)} ${unitLabel(unit)} · ${GLUCOSE_CONTEXT_LABEL[entry.context]}`,
       actionLabel: 'Undo',
-      onAction: () => void restoreGlucose(entry),
+      onAction: async () => {
+        await restoreGlucose(entry);
+        setFreshId(entry.id);
+      },
     });
   }
 
@@ -157,9 +180,9 @@ export default function Glucose() {
               />
             </label>
           </div>
-          <Button full onClick={() => void save()} disabled={!value}>
+          <SaveButton full state={readingSave.state} onClick={save} disabled={!value}>
             Save reading
-          </Button>
+          </SaveButton>
         </Card>
 
         <Card>
@@ -222,7 +245,9 @@ export default function Glucose() {
                 return (
                   <li
                     key={e.id}
-                    className="flex items-center gap-3 border-t border-[var(--surface-border)] px-1 py-2.5 first:border-t-0"
+                    className={`flex items-center gap-3 border-t border-[var(--surface-border)] px-1 py-2.5 first:border-t-0 ${
+                      e.id === freshId ? 'animate-row-new' : ''
+                    }`}
                   >
                     <div className="w-16 shrink-0">
                       <p className="tabular text-[17px] leading-tight font-bold">{formatGlucose(e.mgdl, unit)}</p>

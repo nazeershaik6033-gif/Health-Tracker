@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo, useState } from 'react';
+import { memo, useCallback, useMemo, useState, type CSSProperties } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/db/schema';
 import { Link, useNavigate } from 'react-router-dom';
@@ -37,6 +37,8 @@ import { PortionSheet } from '@/components/PortionSheet';
 import { MealPickerSheet } from '@/components/MealPickerSheet';
 import { CopySheet } from '@/components/CopySheet';
 import { useEnergy } from '@/lib/energy';
+import { itemDetail } from '@/lib/toastText';
+import { rowKey as justAddedKey, useRowArrival } from '@/lib/justAdded';
 import { MacroStrip } from '@/components/MacroStrip';
 import { NextMealCard } from '@/components/NextMealCard';
 import type { MacroKey } from '@/lib/macroBreakdown';
@@ -255,7 +257,8 @@ export default function Diet() {
             await removeMealItem(mealId, index);
             onDone?.();
             showToast({
-              message: `${item.name} removed`,
+              message: `${item.name} removed from ${MEAL_SLOT_LABEL[slot]}`,
+              detail: itemDetail(item),
               actionLabel: 'Undo',
               onAction: () => restoreMealItem(selectedDate, slot, index, item),
             });
@@ -749,8 +752,15 @@ const ItemRow = memo(function ItemRow({
   actions: RowActions;
 }) {
   const energy = useEnergy();
+  // A food logged moments ago — here or on Search, Snap or Coach — grows in
+  // with a tint that fades, so the eye lands on what just changed.
+  const arrivalRef = useRowArrival<HTMLLIElement>(justAddedKey(mealId, index));
   return (
-    <li className="border-t border-[var(--surface-border)] px-1 py-2.5">
+    <li
+      ref={arrivalRef}
+      className="border-t border-[var(--surface-border)] px-1 py-2.5"
+      style={{ '--row-tint': 'var(--tint-warm-rule)' } as CSSProperties}
+    >
       <div className="flex items-center gap-1.5">
         {item.score !== undefined && <ScoreCircle score={item.score} size={28} />}
         {/* Tapping the row edits the portion. Name, portion and calories are

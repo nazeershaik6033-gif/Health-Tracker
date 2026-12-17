@@ -20,7 +20,8 @@ import { ExercisePicker } from '@/components/ExercisePicker';
 import { SetsSheet } from '@/components/SetsSheet';
 import { RingProgress } from '@/components/RingProgress';
 import { TrendChart } from '@/components/TrendChart';
-import { Button, Card, Field, PageHeader, SectionTitle } from '@/components/ui';
+import { Button, Card, Field, PageHeader, SaveButton, SavedHint, SectionTitle } from '@/components/ui';
+import { useSaveAction } from '@/lib/useSaveAction';
 import { IconChevronRight, IconDumbbell, IconEdit, IconPlus, IconTrash } from '@/components/icons';
 import type { Exercise, LoggedExercise, WorkoutEntry } from '@/types';
 
@@ -144,11 +145,11 @@ export default function Workout() {
     await updateWorkout(workoutId, { title: trimmed || undefined });
   }
 
-  async function saveGoal() {
+  const goalSave = useSaveAction(async () => {
     await saveProfile({ workoutKcalGoal: Math.max(50, Number(goalInput) || goal) });
     await refreshProfile();
     setEditingGoal(false);
-  }
+  }, { errorMessage: "Couldn't save your burn goal" });
 
   return (
     <div className="pb-6">
@@ -207,13 +208,16 @@ export default function Workout() {
         <Card>
           <SectionTitle
             action={
-              <button
-                type="button"
-                onClick={() => setEditingGoal((v) => !v)}
-                className="text-[12.5px] font-semibold text-brand-600"
-              >
-                {editingGoal ? 'Cancel' : 'Edit goal'}
-              </button>
+              <span className="flex items-center gap-3">
+                <SavedHint state={goalSave.state} />
+                <button
+                  type="button"
+                  onClick={() => setEditingGoal((v) => !v)}
+                  className="text-[12.5px] font-semibold text-brand-600"
+                >
+                  {editingGoal ? 'Cancel' : 'Edit goal'}
+                </button>
+              </span>
             }
           >
             Daily burn goal
@@ -227,7 +231,9 @@ export default function Workout() {
                 suffix="cal"
                 className="flex-1"
               />
-              <Button onClick={saveGoal}>Save</Button>
+              <SaveButton state={goalSave.state} onClick={() => void goalSave.run()}>
+                Save
+              </SaveButton>
             </div>
           ) : (
             <p className="text-[13px] text-secondary">

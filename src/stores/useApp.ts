@@ -4,14 +4,38 @@ import { DEFAULT_SETTINGS, ensureSeeded, getProfile, getSettings, saveSettings }
 import { db } from '@/db/schema';
 import { setDayStartHour, today } from '@/lib/date';
 
-interface ToastState {
+/**
+ * What a toast says and how it behaves.
+ *
+ * Toasts are for things that can be undone or that happened off-screen ("Chai
+ * added to Breakfast"). A save the user is looking at confirms itself in place
+ * — the button ticks and the number moves — so it doesn't also need one.
+ */
+export interface ToastState {
   id: number;
+  /** What happened and where: "Chai added to Breakfast", never just "Saved". */
   message: string;
-  /** 'warn' marks a refusal, so it doesn't read like a confirmation. */
-  tone?: 'success' | 'warn';
+  /** Second line: the numbers behind it, e.g. "35 kcal · 1 cup". */
+  detail?: string;
+  /**
+   * 'success' (default) for something done, 'warn' for a refusal that kept the
+   * user's input, 'error' for a save that failed. Each gets its own icon and
+   * colour so a refusal never reads like a confirmation.
+   */
+  tone?: 'success' | 'warn' | 'error';
+  /** An emoji in place of the tone's icon, e.g. 💧 for water. */
+  icon?: string;
   actionLabel?: string;
   onAction?: () => void | Promise<void>;
+  /**
+   * How long it stays, in ms. Defaults to 5 s — long enough to reach Undo —
+   * and to staying until dismissed for errors, which need handling.
+   */
+  duration?: number;
 }
+
+/** Toasts beyond this many are dropped, oldest first. */
+const MAX_TOASTS = 3;
 
 /**
  * A prompt the user has to answer before something irreversible happens.
@@ -38,7 +62,8 @@ interface AppState {
   selectedDate: string;
   /** What the app last believed the current date to be. See `syncToToday`. */
   todayDate: string;
-  toast?: ToastState;
+  /** Oldest first; the newest sits at the bottom of the stack. */
+  toasts: ToastState[];
   confirm?: ConfirmState;
   /** Slot pre-selected when the user came from the meal picker. */
   pendingSlot?: MealSlot;
@@ -50,15 +75,16 @@ interface AppState {
   setSelectedDate: (date: string) => void;
   syncToToday: () => void;
   setPendingSlot: (slot?: MealSlot) => void;
-  showToast: (t: Omit<ToastState, 'id'>) => void;
-  dismissToast: () => void;
+  /** Shows a toast and returns its id. */
+  showToast: (t: Omit<ToastState, 'id'>) => number;
+  /** Dismisses one toast, or all of them when no id is given. */
+  dismissToast: (id?: number) => void;
   showConfirm: (c: Omit<ConfirmState, 'id'>) => void;
   dismissConfirm: () => void;
 }
 
 let toastSeq = 0;
 let confirmSeq = 0;
-let toastTimer: ReturnType<typeof setTimeout> | undefined;
 /** Shared across concurrent init() calls so startup work runs exactly once. */
 let initPromise: Promise<void> | undefined;
 
@@ -67,6 +93,7 @@ export const useApp = create<AppState>((set, get) => ({
   settings: DEFAULT_SETTINGS,
   selectedDate: today(),
   todayDate: today(),
+  toasts: [],
 
   async init() {
     // StrictMode invokes the init effect twice in dev, and a user can open two
@@ -160,18 +187,16 @@ export const useApp = create<AppState>((set, get) => ({
   },
 
   showToast(t) {
-    if (toastTimer) clearTimeout(toastTimer);
     const id = ++toastSeq;
-    set({ toast: { ...t, id } });
-    // Undo needs long enough to actually reach for, short enough not to linger.
-    toastTimer = setTimeout(() => {
-      if (get().toast?.id === id) set({ toast: undefined });
-    }, 5000);
+    // Stacked rather than replaced: logging three foods in a row used to
+    // leave only the last one's Undo reachable. The timers live in the
+    // Toaster, so a toast can pause while it is being touched.
+    set({ toasts: [...get().toasts, { ...t, id }].slice(-MAX_TOASTS) });
+    return id;
   },
 
-  dismissToast() {
-    if (toastTimer) clearTimeout(toastTimer);
-    set({ toast: undefined });
+  dismissToast(id) {
+    set({ toasts: id === undefined ? [] : get().toasts.filter((t) => t.id !== id) });
   },
 
   showConfirm(c) {

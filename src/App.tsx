@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useRef } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { LazyMotion, MotionConfig, domAnimation } from 'motion/react';
 import { useApp } from '@/stores/useApp';
 import { useTheme } from '@/lib/theme';
 import { useTypography } from '@/lib/typography';
@@ -14,6 +15,7 @@ import { depthDirection, historyIdx, prefetchWhenIdle, recordEntry } from '@/lib
 import { BottomNav, NAV_ORDER } from '@/components/BottomNav';
 import { FpsMeter } from '@/components/FpsMeter';
 import { Toast } from '@/components/Toast';
+import { GoalWatcher } from '@/components/GoalWatcher';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Skeleton } from '@/components/ui';
 
@@ -252,6 +254,13 @@ export default function App() {
   );
 
   return (
+    // Motion's feature set is loaded once here and every animated component
+    // uses the slim `m.*` elements. `domAnimation` rather than `domMax`: the
+    // extra is drag and layout animation, which nothing uses, at ~14 KB gzip.
+    // `reducedMotion="user"` makes Motion honour the same OS setting the
+    // global CSS rule does.
+    <LazyMotion features={domAnimation} strict>
+    <MotionConfig reducedMotion="user">
     <div className="mx-auto min-h-dvh w-full shell-w">
       <main className={fullscreen ? '' : 'pb-24'}>
         {/*
@@ -322,9 +331,12 @@ export default function App() {
 
       <Toast />
       <ConfirmDialog />
+      {onboarded && <GoalWatcher />}
       {!fullscreen && <BottomNav />}
       {settings.showFps && <FpsMeter />}
     </div>
+    </MotionConfig>
+    </LazyMotion>
   );
 }
 

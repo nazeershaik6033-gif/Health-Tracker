@@ -29,7 +29,8 @@ import {
   SourcesLink,
   StorageCard,
 } from './SettingsExtras';
-import { Button, Card, Field, PageHeader, SectionTitle } from '@/components/ui';
+import { Button, Card, Field, PageHeader, SaveButton, SectionTitle } from '@/components/ui';
+import { useSaveAction } from '@/lib/useSaveAction';
 import {
   IconCheck,
   IconDownload,
@@ -159,13 +160,17 @@ export default function Settings() {
     setTestResult(null);
   }
 
-  async function saveKey() {
-    const value = keyDraft.trim();
-    if (!value) return;
+  // The field clears after saving (a key shouldn't sit on screen), so the
+  // button's tick is what says it landed.
+  const keySave = useSaveAction(async (value: string) => {
     await setSettings({ apiKeys: { ...settings.apiKeys, [provider]: value } });
     setKeyDraft('');
     setTestResult(null);
-    showToast({ message: `${meta.label} key saved` });
+  }, { errorMessage: "Couldn't save your key" });
+
+  function saveKey() {
+    const value = keyDraft.trim();
+    if (value) void keySave.run(value);
   }
 
   async function removeKey() {
@@ -263,26 +268,34 @@ export default function Settings() {
     setTargetsDirty(true);
   }
 
-  async function saveTargets() {
-    const kcal = Number(targetDraft.kcal);
-    if (!profile || !kcal || kcal < 800) {
-      showToast({ message: 'Calories must be at least 800', tone: 'warn' });
-      return;
-    }
+  // Settings confirm in place: the button ticks, no toast.
+  const targetsSave = useSaveAction(async (targets: Profile['targets']) => {
     await saveProfile({
-      targets: {
-        kcal,
-        protein: Number(targetDraft.protein) || 0,
-        fat: Number(targetDraft.fat) || 0,
-        carbs: Number(targetDraft.carbs) || 0,
-        fibre: Number(targetDraft.fibre) || 0,
-      },
+      targets,
       // Anything typed here is the user's, so the formula stops overwriting it.
       targetsManual: true,
     });
     await refreshProfile();
     setTargetsDirty(false);
-    showToast({ message: 'Targets updated' });
+  }, { errorMessage: "Couldn't save your targets" });
+
+  function saveTargets() {
+    const kcal = Number(targetDraft.kcal);
+    if (!profile || !kcal || kcal < 800) {
+      showToast({
+        message: 'Calories must be at least 800',
+        detail: 'Your numbers are kept in the fields',
+        tone: 'warn',
+      });
+      return;
+    }
+    void targetsSave.run({
+      kcal,
+      protein: Number(targetDraft.protein) || 0,
+      fat: Number(targetDraft.fat) || 0,
+      carbs: Number(targetDraft.carbs) || 0,
+      fibre: Number(targetDraft.fibre) || 0,
+    });
   }
 
   async function recalcTargets() {
@@ -419,9 +432,14 @@ export default function Settings() {
                 autoComplete="off"
                 className="flex-1"
               />
-              <Button onClick={saveKey} disabled={!keyDraft.trim()} className="mb-1">
+              <SaveButton
+                state={keySave.state}
+                onClick={saveKey}
+                disabled={!keyDraft.trim()}
+                className="mb-1"
+              >
                 Save
-              </Button>
+              </SaveButton>
             </div>
           )}
 
@@ -585,9 +603,13 @@ export default function Settings() {
               </div>
 
               <div className="flex items-center gap-2">
-                <Button onClick={saveTargets} disabled={!targetsDirty || !targetDraft.kcal}>
+                <SaveButton
+                  state={targetsSave.state}
+                  onClick={saveTargets}
+                  disabled={!targetsDirty || !targetDraft.kcal}
+                >
                   Save targets
-                </Button>
+                </SaveButton>
                 <Button variant="secondary" onClick={fillFromCalories} disabled={!targetDraft.kcal}>
                   Macros from calories
                 </Button>

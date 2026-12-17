@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, Ref } from 'react';
-import { IconSparkle, IconChevronLeft } from './icons';
+import { IconSparkle, IconChevronLeft, IconCheck } from './icons';
+import type { SaveState } from '@/lib/useSaveAction';
 import { useGoBack } from '@/lib/nav';
 import { useAnimateChanges } from '@/lib/useArrival';
 
@@ -38,11 +39,90 @@ export function Button({
   };
   return (
     <button
-      className={`inline-flex items-center justify-center gap-2 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${VARIANTS[variant]} ${sizes[size]} ${full ? 'w-full' : ''} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 font-semibold transition-[color,background-color,border-color,box-shadow,opacity,transform] duration-150 enabled:active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-45 ${VARIANTS[variant]} ${sizes[size]} ${full ? 'w-full' : ''} ${className}`}
       {...rest}
     >
       {children}
     </button>
+  );
+}
+
+/**
+ * A Button that answers the save it started.
+ *
+ * The label, a spinner and a "✓ Saved" tick are stacked in one grid cell and
+ * cross-faded, so the button keeps its width through every state instead of
+ * jumping as the text changes. Pair it with `useSaveAction`:
+ *
+ *   const save = useSaveAction(() => setWeight(...));
+ *   <SaveButton state={save.state} onClick={() => save.run()}>Save</SaveButton>
+ *
+ * While the tick shows, the button stays green even if the caller disables it
+ * (the value now matches what was saved) — a confirmation that greys itself
+ * out reads as a failure.
+ */
+export function SaveButton({
+  state,
+  savedLabel = 'Saved',
+  children,
+  disabled,
+  onClick,
+  className = '',
+  ...rest
+}: ButtonProps & { state: SaveState; savedLabel?: string }) {
+  const saved = state === 'saved';
+  const layer = 'col-start-1 row-start-1 flex items-center justify-center gap-2 transition-[opacity,transform] duration-200';
+  const shown = 'opacity-100 scale-100';
+  const hidden = 'opacity-0 scale-75';
+  return (
+    <Button
+      {...rest}
+      data-save-state={state}
+      aria-busy={state === 'saving'}
+      disabled={state === 'saving' || (disabled && !saved)}
+      onClick={saved ? undefined : onClick}
+      className={`save-btn ${className}`}
+    >
+      <span className="grid">
+        <span className={`${layer} ${state === 'idle' || state === 'error' ? shown : hidden}`}>
+          {children}
+        </span>
+        <span className={`${layer} ${state === 'saving' ? shown : hidden}`} aria-hidden>
+          <span className="save-spinner" />
+        </span>
+        <span className={`${layer} ${saved ? shown : hidden}`} aria-hidden>
+          <span className="save-tick">
+            {saved && <IconCheck width={13} height={13} strokeWidth={3.25} className="animate-check-draw" />}
+          </span>
+          {savedLabel}
+        </span>
+      </span>
+      <span className="sr-only" aria-live="polite">
+        {saved ? savedLabel : state === 'error' ? 'Not saved' : ''}
+      </span>
+    </Button>
+  );
+}
+
+/**
+ * The quiet "✓ Saved" that fades in beside a setting after it saves itself.
+ * Settings don't earn a toast: the change is right there on screen.
+ */
+export function SavedHint({ state }: { state: SaveState }) {
+  return (
+    <span
+      aria-live="polite"
+      className={`inline-flex items-center gap-1 text-[12.5px] font-bold text-brand-600 transition-opacity duration-300 ${
+        state === 'saved' ? 'opacity-100' : 'opacity-0'
+      }`}
+    >
+      {state === 'saved' && (
+        <>
+          <IconCheck width={13} height={13} strokeWidth={3} className="animate-check-draw" />
+          Saved
+        </>
+      )}
+    </span>
   );
 }
 
