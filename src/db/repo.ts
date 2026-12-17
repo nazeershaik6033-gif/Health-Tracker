@@ -5,6 +5,7 @@ import { seedExercises } from '@/data/exercises.seed';
 import { today, toISODate } from '@/lib/date';
 import { portionMicros, targetsFor } from '@/lib/nutrition';
 import { hasMicros } from '@/lib/micros';
+import { markAdded } from '@/lib/justAdded';
 import { DEFAULT_FATSECRET } from '@/types';
 import type {
   ChatMessage,
@@ -339,6 +340,10 @@ export async function addMealItems(
         ...extra,
       };
   await db.meals.put(meal);
+  // Every log passes through here, whichever screen it came from, so this is
+  // where the Diet screen learns which rows to animate in.
+  const start = existing?.items.length ?? 0;
+  markAdded(meal.id, items.map((_, i) => start + i));
   await markFoodsUsed(items.map((i) => i.foodId).filter((x): x is string => Boolean(x)));
   return meal;
 }
@@ -418,8 +423,11 @@ export async function restoreMealItem(
     return;
   }
   const items = [...meal.items];
-  items.splice(Math.min(Math.max(0, index), items.length), 0, item);
+  const at = Math.min(Math.max(0, index), items.length);
+  items.splice(at, 0, item);
   await db.meals.put({ ...meal, items });
+  // An undone delete comes back the same way a new log arrives.
+  markAdded(meal.id, [at]);
 }
 
 /**
@@ -834,6 +842,12 @@ export async function setSleep(entry: Omit<SleepEntry, 'updatedAt'>): Promise<vo
   await db.sleep.put({ ...entry, updatedAt: Date.now() });
 }
 
+/** Puts a day's sleep back as it was before a save — the Undo for `setSleep`. */
+export async function restoreSleep(date: string, previous: SleepEntry | undefined): Promise<void> {
+  if (previous) await db.sleep.put(previous);
+  else await db.sleep.delete(date);
+}
+
 export async function getWeight(date: string): Promise<WeightEntry | undefined> {
   return db.weight.get(date);
 }
@@ -841,6 +855,17 @@ export async function getWeight(date: string): Promise<WeightEntry | undefined> 
 export async function setWeight(date: string, kg: number, note?: string): Promise<void> {
   await db.weight.put({ date, kg, note, updatedAt: Date.now() });
   // Targets are weight-derived, so a new weigh-in refreshes them.
+  const profile = await getProfile();
+  if (profile && !profile.targetsManual) await saveProfile({});
+}
+
+/**
+ * Puts a day's weigh-in back as it was before a save — the Undo for
+ * `setWeight`. Refreshes weight-derived targets the same way a save does.
+ */
+export async function restoreWeight(date: string, previous: WeightEntry | undefined): Promise<void> {
+  if (previous) await db.weight.put(previous);
+  else await db.weight.delete(date);
   const profile = await getProfile();
   if (profile && !profile.targetsManual) await saveProfile({});
 }

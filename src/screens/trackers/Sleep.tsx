@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { useApp } from '@/stores/useApp';
 import { useDay, useHistory } from '@/stores/useDay';
-import { saveProfile, setSleep } from '@/db/repo';
+import { getSleep, restoreSleep, saveProfile, setSleep } from '@/db/repo';
 import { formatClock, formatDuration, minutesBetweenClock } from '@/lib/date';
 import { RingProgress } from '@/components/RingProgress';
 import { TrendChart } from '@/components/TrendChart';
-import { Button, Card, Field, PageHeader, SectionTitle } from '@/components/ui';
+import { Card, Field, PageHeader, SaveButton, SavedHint, SectionTitle } from '@/components/ui';
+import { Celebrate } from '@/components/Burst';
+import { useSaveAction } from '@/lib/useSaveAction';
 import { IconMoon } from '@/components/icons';
 
 const QUALITY = [
@@ -17,7 +19,7 @@ const QUALITY = [
 ] as const;
 
 export default function Sleep() {
-  const { profile, selectedDate, refreshProfile } = useApp();
+  const { profile, selectedDate, refreshProfile, showToast } = useApp();
   const day = useDay();
   const history = useHistory(14);
 
@@ -30,22 +32,29 @@ export default function Sleep() {
 
   const duration = minutesBetweenClock(bedtime, wake);
 
-  async function save() {
-    await setSleep({
-      date: selectedDate,
-      bedtime,
-      wake,
-      durationMin: duration,
-      quality: quality as 1 | 2 | 3 | 4 | 5,
+  // Sleep used to save in silence: the ring moved, maybe, and nothing said
+  // the night had landed. Now the button ticks and the toast offers Undo,
+  // since saving replaces whatever was logged for the night before.
+  const sleepSave = useSaveAction(async () => {
+    const date = selectedDate;
+    const previous = await getSleep(date);
+    const q = quality as 1 | 2 | 3 | 4 | 5;
+    await setSleep({ date, bedtime, wake, durationMin: duration, quality: q });
+    showToast({
+      icon: '🌙',
+      message: previous ? 'Sleep updated' : 'Sleep saved',
+      detail: `${formatDuration(duration)} · ${QUALITY[q - 1][1]}`,
+      actionLabel: 'Undo',
+      onAction: () => restoreSleep(date, previous),
     });
-  }
+  }, { errorMessage: "Couldn't save your sleep" });
 
-  async function saveGoal() {
+  const goalSave = useSaveAction(async () => {
     const hours = Math.max(3, Math.min(14, Number(goalHours) || 8));
     await saveProfile({ sleepGoalMin: Math.round(hours * 60) });
     await refreshProfile();
     setEditingGoal(false);
-  }
+  }, { errorMessage: "Couldn't save your sleep goal" });
 
   return (
     <div className="pb-6">
@@ -53,6 +62,7 @@ export default function Sleep() {
 
       <div className="space-y-3 px-4 pt-3">
         <Card className="flex flex-col items-center gap-4 py-6">
+          <Celebrate goal="sleep">
           <RingProgress
             value={(day.sleep?.durationMin ?? 0) / goalMin}
             size={148}
@@ -67,6 +77,7 @@ export default function Sleep() {
               <p className="text-[11px] text-muted">of {formatDuration(goalMin)}</p>
             </div>
           </RingProgress>
+          </Celebrate>
           {day.sleep ? (
             <p className="text-[12.5px] text-secondary">
               {formatClock(day.sleep.bedtime)} → {formatClock(day.sleep.wake)}
@@ -119,21 +130,24 @@ export default function Sleep() {
             </div>
           </div>
 
-          <Button full size="lg" onClick={save}>
+          <SaveButton full size="lg" state={sleepSave.state} onClick={() => void sleepSave.run()}>
             Save sleep
-          </Button>
+          </SaveButton>
         </Card>
 
         <Card>
           <SectionTitle
             action={
-              <button
-                type="button"
-                onClick={() => setEditingGoal((v) => !v)}
-                className="text-[12.5px] font-semibold text-brand-600"
-              >
-                {editingGoal ? 'Cancel' : 'Edit goal'}
-              </button>
+              <span className="flex items-center gap-3">
+                <SavedHint state={goalSave.state} />
+                <button
+                  type="button"
+                  onClick={() => setEditingGoal((v) => !v)}
+                  className="text-[12.5px] font-semibold text-brand-600"
+                >
+                  {editingGoal ? 'Cancel' : 'Edit goal'}
+                </button>
+              </span>
             }
           >
             Sleep goal
@@ -147,7 +161,9 @@ export default function Sleep() {
                 suffix="hours"
                 className="flex-1"
               />
-              <Button onClick={saveGoal}>Save</Button>
+              <SaveButton state={goalSave.state} onClick={() => void goalSave.run()}>
+                Save
+              </SaveButton>
             </div>
           ) : (
             <p className="text-[13px] text-secondary">

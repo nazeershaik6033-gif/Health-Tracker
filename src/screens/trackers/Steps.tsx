@@ -4,13 +4,17 @@ import { useDay, useHistory } from '@/stores/useDay';
 import { saveProfile, setSteps } from '@/db/repo';
 import { RingProgress } from '@/components/RingProgress';
 import { TrendChart } from '@/components/TrendChart';
-import { Button, Card, Field, PageHeader, SectionTitle } from '@/components/ui';
+import { Card, Field, PageHeader, SaveButton, SavedHint, SectionTitle } from '@/components/ui';
+import { Celebrate } from '@/components/Burst';
+import { RollingNumber } from '@/components/RollingNumber';
+import { useSaveAction } from '@/lib/useSaveAction';
+import { relativeDayLabel } from '@/lib/date';
 import { IconSteps as IconStepsGlyph, IconInfo } from '@/components/icons';
 
 const QUICK_ADD = [500, 1000, 2500];
 
 export default function Steps() {
-  const { selectedDate, refreshProfile } = useApp();
+  const { selectedDate, refreshProfile, showToast } = useApp();
   const day = useDay();
   const history = useHistory(14);
 
@@ -20,15 +24,39 @@ export default function Steps() {
   const [goalInput, setGoalInput] = useState(String(goal));
   const [editingGoal, setEditingGoal] = useState(false);
 
-  const set = (value: number) => setSteps(selectedDate, Math.max(0, value), goal);
+  // A quick add answers in place — the digits roll, the ring moves and the
+  // phone buzzes — so it doesn't need a toast.
+  const quickAdd = useSaveAction(async (n: number) => {
+    await setSteps(selectedDate, count + n, goal);
+  }, { errorMessage: "Couldn't add steps" });
 
-  async function saveGoal() {
+  // What the field held when it last saved; it stays put and the button rests
+  // until the number is changed.
+  const [savedInput, setSavedInput] = useState<string>();
+  const totalSave = useSaveAction(async (value: number) => {
+    const date = selectedDate;
+    const before = count;
+    await setSteps(date, Math.max(0, value), goal);
+    setSavedInput(String(value));
+    showToast({
+      icon: '👟',
+      message: 'Step total updated',
+      detail: `${value.toLocaleString()} steps · ${relativeDayLabel(date)}`,
+      actionLabel: 'Undo',
+      onAction: async () => {
+        await setSteps(date, before, goal);
+        setSavedInput(undefined);
+      },
+    });
+  }, { errorMessage: "Couldn't save your steps" });
+
+  const goalSave = useSaveAction(async () => {
     const next = Math.max(1000, Math.min(50000, Number(goalInput) || goal));
     await saveProfile({ stepGoal: next });
     await setSteps(selectedDate, count, next);
     await refreshProfile();
     setEditingGoal(false);
-  }
+  }, { errorMessage: "Couldn't save your step goal" });
 
   return (
     <div className="pb-6">
@@ -36,6 +64,7 @@ export default function Steps() {
 
       <div className="space-y-3 px-4 pt-3">
         <Card className="flex flex-col items-center gap-4 py-6">
+          <Celebrate goal="steps">
           <RingProgress
             value={count / (goal || 1)}
             size={148}
@@ -44,10 +73,13 @@ export default function Steps() {
             label={`${count} of ${goal} steps`}
           >
             <div className="text-center">
-              <p className="tabular text-3xl font-extrabold">{count.toLocaleString()}</p>
+              <p className="text-3xl font-extrabold">
+                <RollingNumber value={count} format={(n) => n.toLocaleString()} />
+              </p>
               <p className="text-[11px] text-muted">of {goal.toLocaleString()}</p>
             </div>
           </RingProgress>
+          </Celebrate>
 
           {/* Steps used to earn nothing — the ring filled and the day's calorie
               maths never noticed. Net of resting energy, because the calorie
@@ -69,8 +101,8 @@ export default function Steps() {
               <button
                 key={n}
                 type="button"
-                onClick={() => set(count + n)}
-                className="hairline rounded-full border px-3.5 py-2 text-[13px] font-semibold"
+                onClick={() => void quickAdd.run(n)}
+                className="hairline rounded-full border px-3.5 py-2 text-[13px] font-semibold transition-transform active:scale-95"
               >
                 +{n.toLocaleString()}
               </button>
@@ -89,15 +121,13 @@ export default function Steps() {
               suffix="steps"
               className="flex-1"
             />
-            <Button
-              onClick={() => {
-                set(Number(input) || 0);
-                setInput('');
-              }}
-              disabled={!input}
+            <SaveButton
+              state={totalSave.state}
+              onClick={() => void totalSave.run(Number(input) || 0)}
+              disabled={!input || input === savedInput}
             >
               Save
-            </Button>
+            </SaveButton>
           </div>
           <p className="text-[12px] text-muted">
             Replaces the day&apos;s total — use this to copy the number from your phone&apos;s
@@ -108,13 +138,16 @@ export default function Steps() {
         <Card>
           <SectionTitle
             action={
-              <button
-                type="button"
-                onClick={() => setEditingGoal((v) => !v)}
-                className="text-[12.5px] font-semibold text-brand-600"
-              >
-                {editingGoal ? 'Cancel' : 'Edit goal'}
-              </button>
+              <span className="flex items-center gap-3">
+                <SavedHint state={goalSave.state} />
+                <button
+                  type="button"
+                  onClick={() => setEditingGoal((v) => !v)}
+                  className="text-[12.5px] font-semibold text-brand-600"
+                >
+                  {editingGoal ? 'Cancel' : 'Edit goal'}
+                </button>
+              </span>
             }
           >
             Daily goal
@@ -128,7 +161,9 @@ export default function Steps() {
                 suffix="steps"
                 className="flex-1"
               />
-              <Button onClick={saveGoal}>Save</Button>
+              <SaveButton state={goalSave.state} onClick={() => void goalSave.run()}>
+                Save
+              </SaveButton>
             </div>
           ) : (
             <p className="text-[13px] text-secondary">

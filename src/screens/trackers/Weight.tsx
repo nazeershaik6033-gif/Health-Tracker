@@ -1,16 +1,19 @@
 import { useMemo, useState } from 'react';
 import { useApp } from '@/stores/useApp';
 import { useWeightHistory } from '@/stores/useDay';
-import { saveProfile, setWeight } from '@/db/repo';
+import { getWeight, restoreWeight, saveProfile, setWeight } from '@/db/repo';
 import { displayToKg, kgToDisplay, weightUnit } from '@/lib/nutrition';
 import { relativeDayLabel } from '@/lib/date';
 import { TrendChart } from '@/components/TrendChart';
 import { trendRatePerWeek, weightTrend } from '@/lib/weightTrend';
-import { Button, Card, Field, PageHeader, SectionTitle } from '@/components/ui';
+import { Card, Field, PageHeader, SaveButton, SavedHint, SectionTitle } from '@/components/ui';
 import { IconScale } from '@/components/icons';
+import { RollingNumber } from '@/components/RollingNumber';
+import { useSaveAction } from '@/lib/useSaveAction';
+import { useChangePulse } from '@/lib/useChangePulse';
 
 export default function Weight() {
-  const { profile, selectedDate, refreshProfile } = useApp();
+  const { profile, selectedDate, refreshProfile, showToast } = useApp();
   const history = useWeightHistory(120);
 
   const units = profile?.units ?? 'metric';
@@ -32,21 +35,44 @@ export default function Weight() {
   const rate = useMemo(() => trendRatePerWeek(trend), [trend]);
 
   const changeKg = latest ? latest.kg - start : 0;
+  const changePulse = useChangePulse(latest?.kg);
 
-  async function log() {
+  // What the field held when it last saved. The value stays in the field
+  // after a save — clearing it made a successful save look like nothing had
+  // happened — and the button rests until it is changed again.
+  const [savedInput, setSavedInput] = useState<string>();
+  const [savedAt, setSavedAt] = useState<number>();
+
+  const logSave = useSaveAction(async (value: number, date: string) => {
+    const previous = await getWeight(date);
+    await setWeight(date, displayToKg(value, units));
+    await refreshProfile();
+    setSavedInput(String(value));
+    setSavedAt(Date.now());
+    showToast({
+      message: previous ? 'Weigh-in updated' : 'Weigh-in saved',
+      detail: `${value.toFixed(1)} ${unit} · ${relativeDayLabel(date)}`,
+      actionLabel: 'Undo',
+      onAction: async () => {
+        await restoreWeight(date, previous);
+        await refreshProfile();
+        setSavedInput(undefined);
+        setSavedAt(undefined);
+      },
+    });
+  }, { errorMessage: "Couldn't save your weigh-in" });
+
+  function log() {
     const value = Number(input);
     if (!value || value <= 0) return;
-    await setWeight(selectedDate, displayToKg(value, units));
-    await refreshProfile();
-    setInput('');
+    void logSave.run(value, selectedDate);
   }
 
-  async function saveTarget() {
-    const value = Number(targetInput);
+  const targetSave = useSaveAction(async (value: number) => {
     await saveProfile({ targetWeightKg: value > 0 ? displayToKg(value, units) : undefined });
     await refreshProfile();
     setEditingTarget(false);
-  }
+  }, { errorMessage: "Couldn't save your target" });
 
   return (
     <div className="pb-6">
@@ -57,14 +83,28 @@ export default function Weight() {
 
       <div className="space-y-3 px-4 pt-3">
         <Card className="py-6 text-center">
-          <p className="tabular text-4xl font-extrabold">
-            {latest ? kgToDisplay(latest.kg, units).toFixed(1) : '—'}
+          <p className="text-4xl font-extrabold">
+            {latest ? (
+              <RollingNumber
+                value={Math.round(kgToDisplay(latest.kg, units) * 10) / 10}
+                format={(n) => n.toFixed(1)}
+              />
+            ) : (
+              '—'
+            )}
             <span className="ml-1 text-lg font-bold text-muted">{unit}</span>
           </p>
           {latest && (
             <p
-              className={`tabular mt-1 text-[13px] font-semibold ${
-                changeKg < 0 ? 'text-brand-600' : changeKg > 0 ? 'text-accent-600' : 'text-muted'
+              key={changePulse.pulseKey}
+              className={`tabular mt-2 inline-block rounded-full px-3 py-1 text-[13px] font-semibold ${
+                changePulse.pulsing ? 'animate-change-glow' : ''
+              } ${
+                changeKg < 0
+                  ? 'tint-soft tint-brand'
+                  : changeKg > 0
+                    ? 'tint-soft tint-warm'
+                    : 'text-muted'
               }`}
             >
               {changeKg === 0
@@ -100,24 +140,39 @@ export default function Weight() {
               placeholder={latest ? kgToDisplay(latest.kg, units).toFixed(1) : '70'}
               suffix={unit}
               className="flex-1"
-              hint={`Saved against ${relativeDayLabel(selectedDate)}`}
+              hint={
+                savedAt
+                  ? `Saved on this device at ${new Date(savedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`
+                  : `Logs to ${relativeDayLabel(selectedDate)}`
+              }
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') log();
+              }}
             />
-            <Button onClick={log} disabled={!Number(input)} className="mb-5">
+            <SaveButton
+              state={logSave.state}
+              onClick={log}
+              disabled={!Number(input) || input === savedInput}
+              className="mb-5"
+            >
               Save
-            </Button>
+            </SaveButton>
           </div>
         </Card>
 
         <Card>
           <SectionTitle
             action={
-              <button
-                type="button"
-                onClick={() => setEditingTarget((v) => !v)}
-                className="text-[12.5px] font-semibold text-brand-600"
-              >
-                {editingTarget ? 'Cancel' : target ? 'Edit' : 'Set'}
-              </button>
+              <span className="flex items-center gap-3">
+                <SavedHint state={targetSave.state} />
+                <button
+                  type="button"
+                  onClick={() => setEditingTarget((v) => !v)}
+                  className="text-[12.5px] font-semibold text-brand-600"
+                >
+                  {editingTarget ? 'Cancel' : target ? 'Edit' : 'Set'}
+                </button>
+              </span>
             }
           >
             Target weight
@@ -132,9 +187,13 @@ export default function Weight() {
                 className="flex-1"
                 hint="Leave blank to clear"
               />
-              <Button onClick={saveTarget} className="mb-5">
+              <SaveButton
+                state={targetSave.state}
+                onClick={() => void targetSave.run(Number(targetInput))}
+                className="mb-5"
+              >
                 Save
-              </Button>
+              </SaveButton>
             </div>
           ) : (
             <p className="text-[13px] text-secondary">

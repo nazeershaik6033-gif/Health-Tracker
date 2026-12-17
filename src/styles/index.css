@@ -962,3 +962,280 @@
 .animate-pop-in {
   animation: pop-in 0.4s var(--ease-spring) both;
 }
+
+/* ---------------------------------------------------------------------------
+   Save feedback
+
+   One visual language for every save, log and delete (see useSaveAction,
+   SaveButton, RollingNumber, the Toast stack and GoalWatcher):
+
+   1. the button you tapped answers first: shrink on press, spinner only if
+      the write is slow, then a green "✓ Saved" for 1.2 s;
+   2. the number that changed moves: digits roll, the value pops, a change
+      chip glows;
+   3. a new row arrives: it grows in with a tint that fades over ~2 s;
+   4. errors keep your input and shake;
+   5. a goal reached bursts once a day.
+
+   Timings: tap < 100 ms, saved 1.2 s, roll 560 ms (--dur-count, the same
+   curve as the rings), undo toast 5 s, burst ~1.1 s.
+--------------------------------------------------------------------------- */
+:root {
+  --save-ok: #2fbf7f;
+  --toast-bg: #1b1630;
+  --toast-fg: #ffffff;
+  --toast-muted: #b3aed0;
+  --toast-border: transparent;
+  --toast-action: #ffb08f;
+}
+.dark,
+[data-theme='dark'],
+[data-theme='black'] {
+  --toast-bg: #2a2440;
+  --toast-muted: #b9b4d4;
+  --toast-border: rgb(255 255 255 / 0.1);
+}
+
+/* -------------------------------------------------------------- toasts */
+.toast-surface {
+  background: var(--toast-bg);
+  color: var(--toast-fg);
+  border: 1px solid var(--toast-border);
+  box-shadow: 0 18px 34px -14px rgb(27 22 48 / 0.55);
+}
+.toast-detail {
+  color: var(--toast-muted);
+}
+/* A toast folded behind the newest shows as a plain sliver, not as a second
+   line of text peeking over the first. */
+.toast-surface > * {
+  transition: opacity 0.15s var(--ease-standard);
+}
+.toast-folded > * {
+  opacity: 0;
+}
+.toast-action {
+  color: var(--toast-action);
+}
+.toast-action:hover {
+  background: rgb(255 255 255 / 0.08);
+}
+.toast-icon-success {
+  background: var(--save-ok);
+  color: #fff;
+}
+.toast-icon-warn {
+  background: #f0b429;
+  color: #1b1630;
+}
+.toast-icon-error {
+  background: #e5484d;
+  color: #fff;
+}
+.toast-icon-emoji {
+  background: rgb(255 255 255 / 0.12);
+}
+@keyframes toast-countdown {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+.toast-countdown {
+  background: var(--toast-action);
+  opacity: 0.85;
+  animation-name: toast-countdown;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+/* ------------------------------------------------------- save button */
+.save-btn[data-save-state='saved'] {
+  background: var(--save-ok);
+  color: #fff;
+  opacity: 1;
+  box-shadow:
+    0 0 0 5px color-mix(in srgb, var(--save-ok) 20%, transparent),
+    0 10px 22px -10px var(--save-ok);
+}
+.save-btn[data-save-state='error'] {
+  animation: shake 0.42s var(--ease-standard);
+}
+.save-spinner {
+  width: 1.1em;
+  height: 1.1em;
+  border-radius: 9999px;
+  border: 2.5px solid color-mix(in srgb, currentColor 35%, transparent);
+  border-top-color: currentColor;
+  animation: spin 0.7s linear infinite;
+}
+.save-tick {
+  display: grid;
+  place-items: center;
+  width: 1.35em;
+  height: 1.35em;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.28);
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20%,
+  60% {
+    transform: translateX(-5px);
+  }
+  40%,
+  80% {
+    transform: translateX(5px);
+  }
+}
+.animate-shake {
+  animation: shake 0.42s var(--ease-standard);
+}
+
+/* The tick draws itself in rather than appearing. */
+@keyframes check-draw {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.animate-check-draw path,
+.animate-check-draw polyline {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: check-draw 0.32s 0.06s var(--ease-settle) forwards;
+}
+
+/* ------------------------------------------------------ rolling digits */
+.rolling-number {
+  display: inline-flex;
+  white-space: pre;
+}
+.roll-col {
+  position: relative;
+  display: inline-block;
+}
+.roll-window {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.roll-strip {
+  display: flex;
+  flex-direction: column;
+  height: 1000%;
+  transition: transform var(--dur-count) var(--ease-settle);
+  will-change: transform;
+}
+.roll-strip > span {
+  display: block;
+  flex: 1;
+  text-align: center;
+}
+@keyframes value-pop {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.07);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.animate-value-pop {
+  animation: value-pop 0.45s var(--ease-spring);
+}
+
+/* A chip or label that changed glows, then fades back over 1.5 s. */
+@keyframes change-glow {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--glow, var(--save-ok)) 0%, transparent);
+  }
+  20% {
+    box-shadow:
+      0 0 0 5px color-mix(in srgb, var(--glow, var(--save-ok)) 22%, transparent),
+      0 0 22px color-mix(in srgb, var(--glow, var(--save-ok)) 45%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--glow, var(--save-ok)) 0%, transparent);
+  }
+}
+.animate-change-glow {
+  animation: change-glow 1.5s var(--ease-standard);
+}
+
+/* --------------------------------------------------------- new rows */
+@keyframes row-new {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0) scale(0.98);
+    background-color: color-mix(in srgb, var(--row-tint, var(--save-ok)) 22%, transparent);
+  }
+  18% {
+    opacity: 1;
+    transform: none;
+    background-color: color-mix(in srgb, var(--row-tint, var(--save-ok)) 16%, transparent);
+  }
+  70% {
+    background-color: color-mix(in srgb, var(--row-tint, var(--save-ok)) 10%, transparent);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+.animate-row-new {
+  border-radius: 0.75rem;
+  animation: row-new 2.2s var(--ease-settle);
+}
+
+/* ------------------------------------------------------------ burst */
+@keyframes burst {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) translate(0, 0) rotate(0) scale(0.6);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translate(var(--bx), var(--by)) rotate(var(--br)) scale(1);
+  }
+}
+.burst-piece {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 8px;
+  height: 13px;
+  border-radius: 3px;
+  opacity: 0;
+  animation: burst 1.05s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes ring-celebrate {
+  0% {
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.animate-ring-celebrate {
+  animation: ring-celebrate 0.6s var(--ease-spring);
+}

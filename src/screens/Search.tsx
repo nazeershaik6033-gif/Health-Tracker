@@ -3,6 +3,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/db/schema';
 import { useApp } from '@/stores/useApp';
+import { itemDetail } from '@/lib/toastText';
+import { formatEnergy } from '@/lib/energy';
 import {
   addFavourite,
   addMealItems,
@@ -178,6 +180,7 @@ export default function Search() {
     setDetail(null);
 
     let meal;
+    let logged: MealItem;
     try {
       // A FatSecret row only becomes a real local food once it is actually used.
       const real = await materialise(food);
@@ -186,14 +189,22 @@ export default function Search() {
           ? buildMealItemFromGrams(real, grams)
           : buildMealItem(real, servingLabel ?? real.servings[0]?.label ?? '100 g', qty);
       meal = await addMealItems(selectedDate, slot, [item]);
+      logged = item;
     } catch (err) {
       setAddedIds((prev) => dropOne(prev, food.id));
-      showToast({ message: `Couldn't add ${food.name}: ${describeError(err)}`, tone: 'warn' });
+      showToast({
+        tone: 'error',
+        message: `Couldn't add ${food.name}`,
+        detail: describeError(err),
+        actionLabel: 'Retry',
+        onAction: () => add(food, qty, servingLabel, grams),
+      });
       return;
     }
 
     showToast({
-      message: `${food.name} added`,
+      message: `${food.name} added to ${MEAL_SLOT_LABEL[slot]}`,
+      detail: itemDetail(logged),
       actionLabel: 'Undo',
       onAction: async () => {
         // The item we just appended is always the last one in the slot.
@@ -228,7 +239,14 @@ export default function Search() {
     const count = favourite.items.length;
 
     showToast({
-      message: `${favouriteLabel(favourite)} added`,
+      message: `${favouriteLabel(favourite)} added to ${MEAL_SLOT_LABEL[slot]}`,
+      detail:
+        count === 1
+          ? itemDetail(favourite.items[0])
+          : `${count} items · ${formatEnergy(
+              favourite.items.reduce((sum, i) => sum + i.nutrients.kcal, 0),
+              settings.energyUnit ?? 'kcal',
+            )}`,
       actionLabel: 'Undo',
       onAction: async () => {
         // Favourites append to the end of the slot, so the items just added are
@@ -252,7 +270,7 @@ export default function Search() {
   async function logFavItem(item: MealItem) {
     await addMealItems(selectedDate, slot, [item]);
     setFavDetail(null);
-    showToast({ message: `${item.name} added` });
+    showToast({ message: `${item.name} added to ${MEAL_SLOT_LABEL[slot]}`, detail: itemDetail(item) });
   }
 
   async function generate() {

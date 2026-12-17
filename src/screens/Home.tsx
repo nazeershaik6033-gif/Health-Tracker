@@ -107,7 +107,9 @@ export default function Home() {
     haptic(HAPTIC.success);
     await setWater(selectedDate, { glasses: day.glasses + 1 }, profile?.waterGoalGlasses ?? 9);
     showToast({
-      message: `Water logged — ${day.glasses + 1} of ${day.waterGoal} glasses`,
+      icon: '💧',
+      message: 'Glass added',
+      detail: `${day.glasses + 1} of ${day.waterGoal} glasses today`,
       actionLabel: 'Undo',
       onAction: () =>
         setWater(selectedDate, { glasses: day.glasses }, profile?.waterGoalGlasses ?? 9),
