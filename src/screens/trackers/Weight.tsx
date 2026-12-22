@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useApp } from '@/stores/useApp';
 import { useWeightHistory } from '@/stores/useDay';
 import { getWeight, restoreWeight, saveProfile, setWeight } from '@/db/repo';
@@ -7,7 +8,7 @@ import { relativeDayLabel } from '@/lib/date';
 import { TrendChart } from '@/components/TrendChart';
 import { trendRatePerWeek, weightTrend } from '@/lib/weightTrend';
 import { Card, Field, PageHeader, SaveButton, SavedHint, SectionTitle } from '@/components/ui';
-import { IconScale } from '@/components/icons';
+import { IconChevronRight, IconFlame, IconScale } from '@/components/icons';
 import { RollingNumber } from '@/components/RollingNumber';
 import { useSaveAction } from '@/lib/useSaveAction';
 import { useChangePulse } from '@/lib/useChangePulse';
@@ -227,6 +228,17 @@ export default function Weight() {
             </p>
           )}
         </Card>
+
+        <Link to="/tools/calories" className="surface-card flex items-center gap-3 p-3.5">
+          <span className="tint-warm flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl">
+            <IconFlame width={19} height={19} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[14px] font-bold">How fast will I reach it?</span>
+            <span className="block text-[12px] text-secondary">Open the calorie calculator</span>
+          </span>
+          <IconChevronRight width={18} height={18} className="text-muted" />
+        </Link>
 
         <div className="flex items-start gap-2 px-1 text-[12px] text-muted">
           <IconScale width={14} height={14} className="mt-0.5 shrink-0" />

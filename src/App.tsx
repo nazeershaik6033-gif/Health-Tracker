@@ -93,6 +93,8 @@ const loadNutrientGoals = () => import('@/screens/NutrientGoals');
 const NutrientGoals = lazy(loadNutrientGoals);
 const loadSources = () => import('@/screens/Sources');
 const Sources = lazy(loadSources);
+const loadCalorieCalculator = () => import('@/screens/CalorieCalculator');
+const CalorieCalculator = lazy(loadCalorieCalculator);
 
 /** Every lazy screen, warmed in the background once the app is up. */
 const LAZY_LOADERS = [
@@ -125,6 +127,7 @@ const LAZY_LOADERS = [
   loadQuickAdd,
   loadNutrientGoals,
   loadSources,
+  loadCalorieCalculator,
 ];
 
 /** Routes that own the full viewport — no bottom nav, no page padding. */
@@ -315,6 +318,7 @@ export default function App() {
             <Route path="/settings/nutrients" element={<NutrientGoals />} />
             <Route path="/sources" element={<Sources />} />
             <Route path="/quick" element={<QuickAdd />} />
+            <Route path="/tools/calories" element={<CalorieCalculator />} />
             <Route path="/trackers/water" element={<Water />} />
             <Route path="/trackers/sleep" element={<Sleep />} />
             <Route path="/trackers/weight" element={<Weight />} />

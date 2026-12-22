@@ -28,7 +28,7 @@ export interface ToastState {
   actionLabel?: string;
   onAction?: () => void | Promise<void>;
   /**
-   * How long it stays, in ms. Defaults to 5 s — long enough to reach Undo —
+   * How long it stays, in ms. Defaults to 3 s — long enough to reach Undo —
    * and to staying until dismissed for errors, which need handling.
    */
   duration?: number;
