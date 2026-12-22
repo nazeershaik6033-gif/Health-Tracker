@@ -354,6 +354,19 @@ export default function Home() {
           </Link>
         </div>
 
+        <Link style={next()} to="/tools/calories" className="surface-card flex items-center gap-3 p-3.5">
+          <span className="tint-warm flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl">
+            <IconFlame width={19} height={19} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[14.5px] font-bold">Calorie calculator</span>
+            <span className="block text-[12px] leading-snug text-secondary">
+              Maintenance, goal calories and how much you&apos;ll lose or gain
+            </span>
+          </span>
+          <IconChevronRight width={18} height={18} className="text-muted" />
+        </Link>
+
         {snaps && snaps.length === 0 && (
           <Link
             style={next()}

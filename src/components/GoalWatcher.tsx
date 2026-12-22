@@ -102,7 +102,7 @@ export function GoalWatcher() {
         markCelebrated(id, date);
         celebrate(id);
         haptic(CELEBRATE_BUZZ);
-        showToast({ icon: goal.icon, message: goal.message, detail: goal.detail, duration: 4000 });
+        showToast({ icon: goal.icon, message: goal.message, detail: goal.detail, duration: 3000 });
       }
     }
     previous.current = {

@@ -3,8 +3,13 @@ import { AnimatePresence, m } from 'motion/react';
 import { useApp, type ToastState } from '@/stores/useApp';
 import { IconCheck, IconWarning } from './icons';
 
-/** Default life of a toast: long enough to reach for Undo, short enough not to linger. */
-const DEFAULT_MS = 5000;
+/**
+ * Default life of a toast: long enough to reach for Undo, short enough not to
+ * linger over the screen. Was 5 s, which left the confirmation sitting over the
+ * list well after the moment had passed; 3 s is still a comfortable reach, and
+ * the timer pauses while a finger or pointer is on the stack.
+ */
+export const DEFAULT_MS = 3000;
 /** A drag past this, or a flick faster than this, dismisses. */
 const SWIPE_PX = 40;
 const SWIPE_VELOCITY = 400;
@@ -13,7 +18,7 @@ const SWIPE_VELOCITY = 400;
 const PEEK_PX = 10;
 const GAP_PX = 8;
 /** A fanned-out stack folds itself back up after this long untouched. */
-const COLLAPSE_MS = 4000;
+const COLLAPSE_MS = 2500;
 
 /**
  * The toast stack, pinned above the bottom nav.
