@@ -2,14 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Pointer
 import { AnimatePresence, m } from 'motion/react';
 import { useApp, type ToastState } from '@/stores/useApp';
 import { IconCheck, IconWarning } from './icons';
+import { toastLifeMs } from '@/lib/toastTiming';
 
-/**
- * Default life of a toast: long enough to reach for Undo, short enough not to
- * linger over the screen. Was 5 s, which left the confirmation sitting over the
- * list well after the moment had passed; 3 s is still a comfortable reach, and
- * the timer pauses while a finger or pointer is on the stack.
- */
-export const DEFAULT_MS = 3000;
 /** A drag past this, or a flick faster than this, dismisses. */
 const SWIPE_PX = 40;
 const SWIPE_VELOCITY = 400;
@@ -111,6 +105,7 @@ interface ItemProps {
 
 function ToastItem({ toast, depth, expanded, offset, onHeight, onExpand }: ItemProps) {
   const dismiss = useApp((s) => s.dismissToast);
+  const undoSeconds = useApp((s) => s.settings.undoSeconds);
   const ref = useRef<HTMLDivElement>(null);
 
   // Report the toast's height so the stack can fan out without overlaps.
@@ -125,7 +120,11 @@ function ToastItem({ toast, depth, expanded, offset, onHeight, onExpand }: ItemP
   }, [toast.id, onHeight]);
 
   const folded = depth > 0 && !expanded;
-  const duration = toast.duration ?? (toast.tone === 'error' ? Infinity : DEFAULT_MS);
+  // Fixed for the toast's life: a settings change mid-countdown must not
+  // desync the timer from the CSS bar that is already running.
+  const [duration] = useState(
+    () => toast.duration ?? (toast.tone === 'error' ? Infinity : toastLifeMs(undoSeconds)),
+  );
   const timed = Number.isFinite(duration);
   const [held, setHeld] = useState(false);
   const [busy, setBusy] = useState(false);

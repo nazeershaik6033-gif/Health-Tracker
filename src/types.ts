@@ -754,6 +754,11 @@ export interface Settings {
   countStepKcal?: boolean;
   /** Shows the frame-rate readout. Off by default; a diagnostic, not a feature. */
   showFps?: boolean;
+  /**
+   * How long confirmation toasts (and their Undo) stay up, in seconds. Absent
+   * means the Toast default (3 s). Errors ignore it: they stay until handled.
+   */
+  undoSeconds?: number;
   /** Last diet-plan preferences, so the Plans screen opens where it was left. */
   dietPrefs?: DietPrefs;
   /** Default fasting window in hours (16 for 16:8). */
