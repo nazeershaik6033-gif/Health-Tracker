@@ -31,6 +31,7 @@ import {
 } from './SettingsExtras';
 import { Button, Card, Field, PageHeader, SaveButton, SectionTitle } from '@/components/ui';
 import { useSaveAction } from '@/lib/useSaveAction';
+import { UNDO_SECONDS_CHOICES, toastLifeMs } from '@/lib/toastTiming';
 import {
   IconCheck,
   IconDownload,
@@ -859,6 +860,48 @@ export default function Settings() {
           </div>
           <p className="text-[13px] leading-relaxed text-secondary">
             Sample text at this size — calories, macros and every screen scale with it.
+          </p>
+        </Card>
+
+        {/* -------------------------- Undo timer ------------------------ */}
+        <Card className="space-y-3">
+          <SectionTitle>Undo popup timer</SectionTitle>
+          <div className="surface-sunken flex gap-1 rounded-xl p-1" role="radiogroup" aria-label="Undo popup timer">
+            {UNDO_SECONDS_CHOICES.map((sec) => {
+              const active = Math.round(toastLifeMs(settings.undoSeconds) / 1000) === sec;
+              return (
+                <button
+                  key={sec}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => {
+                    if (active) return;
+                    const previous = settings.undoSeconds;
+                    void setSettings({ undoSeconds: sec });
+                    // Show it, rather than describe it: a sample toast that
+                    // lives exactly as long as the new setting.
+                    showToast({
+                      message: `Undo now stays for ${sec} seconds`,
+                      detail: 'Touch a popup to pause its timer',
+                      actionLabel: 'Undo',
+                      duration: sec * 1000,
+                      // Undo puts the previous timer back, so the preview is a real one.
+                      onAction: () => setSettings({ undoSeconds: previous }),
+                    });
+                  }}
+                  className={`flex-1 rounded-lg py-2 text-[14px] font-semibold transition-colors ${
+                    active ? 'bg-[var(--surface-card)] shadow-sm' : 'text-secondary'
+                  }`}
+                >
+                  {sec} s
+                </button>
+              );
+            })}
+          </div>
+          <p className="text-[12.5px] leading-relaxed text-secondary">
+            How long the confirmation after a log, delete or edit stays on screen with its Undo
+            button. Touching or hovering a popup pauses it, and errors stay until you dismiss them.
           </p>
         </Card>
 
